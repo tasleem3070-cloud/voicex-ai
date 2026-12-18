@@ -34,10 +34,6 @@ export default function Home() {
 
     return () => data.subscription.unsubscribe();
   }, []);
-
-  
-  }, []);
-
   async function auth(mode: 'signup' | 'login') {
     setMsg('Please wait...');
     const r = mode === 'signup'
