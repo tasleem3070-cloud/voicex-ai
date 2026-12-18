@@ -34,6 +34,18 @@ export default function Home() {
       : 'Logged in.');
   }
 
+  // Google Login Function Added Here
+  async function loginWithGoogle() {
+    setMsg('Redirecting to Google...');
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+      },
+    });
+    if (error) setMsg(error.message);
+  }
+
   async function getToken() {
     const { data: { session } } = await supabase.auth.getSession();
     return session?.access_token || '';
@@ -93,6 +105,15 @@ export default function Home() {
             <button onClick={() => auth('login')}>Login</button>
             <button className="secondary" onClick={() => auth('signup')}>Sign up</button>
           </div>
+          
+          {/* Google Login Button Added Here */}
+          <button 
+            onClick={loginWithGoogle} 
+            style={{ width: '100%', marginTop: '12px', background: '#fff', color: '#000', fontWeight: '600' }}
+          >
+            Continue with Google
+          </button>
+
           <small>Supabase setup required. Email confirmation may be enabled.</small>
         </section>
       ) : (
@@ -159,4 +180,4 @@ export default function Home() {
       </footer>
     </main>
   );
-                                                              }
+}
