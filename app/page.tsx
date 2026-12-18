@@ -15,8 +15,8 @@ export default function Home() {
   const [lang, setLang] = useState('auto');
   const [audio, setAudio] = useState('');
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
-    // 1. Page load hote hi current session check karein
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session && window.location.hash.includes('access_token')) {
@@ -24,7 +24,6 @@ export default function Home() {
       }
     });
 
-    // 2. Google login complete hone par user ko immediately set karein
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       if (session && window.location.hash.includes('access_token')) {
@@ -34,6 +33,7 @@ export default function Home() {
 
     return () => data.subscription.unsubscribe();
   }, []);
+
   async function auth(mode: 'signup' | 'login') {
     setMsg('Please wait...');
     const r = mode === 'signup'
@@ -46,14 +46,11 @@ export default function Home() {
       : 'Logged in.');
   }
 
-  // Google Login Function Added Here
   async function loginWithGoogle() {
     setMsg('Redirecting to Google...');
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-      },
+      options: { redirectTo: window.location.origin },
     });
     if (error) setMsg(error.message);
   }
@@ -117,15 +114,12 @@ export default function Home() {
             <button onClick={() => auth('login')}>Login</button>
             <button className="secondary" onClick={() => auth('signup')}>Sign up</button>
           </div>
-          
-          {/* Google Login Button Added Here */}
-          <button 
-            onClick={loginWithGoogle} 
+          <button
+            onClick={loginWithGoogle}
             style={{ width: '100%', marginTop: '12px', background: '#fff', color: '#000', fontWeight: '600' }}
           >
             Continue with Google
           </button>
-
           <small>Supabase setup required. Email confirmation may be enabled.</small>
         </section>
       ) : (
@@ -192,4 +186,4 @@ export default function Home() {
       </footer>
     </main>
   );
-}
+              }
