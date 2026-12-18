@@ -15,11 +15,27 @@ export default function Home() {
   const [lang, setLang] = useState('auto');
   const [audio, setAudio] = useState('');
   const [busy, setBusy] = useState(false);
-
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUser(data.user));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user || null));
+    // 1. Page load hote hi current session check karein
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      if (session && window.location.hash.includes('access_token')) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    });
+
+    // 2. Google login complete hone par user ko immediately set karein
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (session && window.location.hash.includes('access_token')) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    });
+
     return () => data.subscription.unsubscribe();
+  }, []);
+
+  
   }, []);
 
   async function auth(mode: 'signup' | 'login') {
