@@ -3,6 +3,24 @@ import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
 
+// ElevenLabs ki readymade (premade) awaazein, free plan me chalti hain
+const PRESET_VOICES = new Set([
+  'CwhRBWXzGAHq8TQ4Fs17', // Roger
+  'EXAVITQu4vr4xnSDxMaL', // Sarah
+  'FGY2WhTYpPnrIDTdsKH5', // Laura
+  'IKne3meq5aSn9XLyUdCD', // Charlie
+  'JBFqnCBsd6RMkjVDRZzb', // George
+  'N2lVS1w4EtoT3dr4eOWO', // Callum
+  'TX3LPaxmHKxFdv7VOQHJ', // Liam
+  'XB0fDUnXU5powFXDhCwa', // Charlotte
+  'Xb7hH8MSUJpSbSDYk0k2', // Alice
+  'cgSgspJ2msm6clMCkdW9', // Jessica
+  'iP95p4xoKVk53GoZ742B', // Chris
+  'nPczCjzI2devNBz1zQrb', // Brian
+  'onwK4e9ZLuTAKqWW03F9', // Daniel
+  'pFZP5JQG7iQjIQuC4Bku', // Lily
+]);
+
 export async function POST(req: NextRequest) {
   try {
     const token = req.headers.get('authorization')?.replace(/^Bearer\s+/, '');
@@ -26,8 +44,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Voice ID and text (max 2000 characters) are required.' }, { status: 400 });
     }
 
-    const { data: owned } = await sb.from('voices').select('voice_id').eq('voice_id', voiceId).maybeSingle();
-    if (!owned) return NextResponse.json({ error: 'Ye voice aapki nahi hai.' }, { status: 403 });
+    // Readymade voice ho to seedha chalao, warna check karo ki voice user ki apni hai
+    if (!PRESET_VOICES.has(voiceId)) {
+      const { data: owned } = await sb.from('voices').select('voice_id').eq('voice_id', voiceId).maybeSingle();
+      if (!owned) return NextResponse.json({ error: 'Ye voice aapki nahi hai.' }, { status: 403 });
+    }
 
     const api = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
