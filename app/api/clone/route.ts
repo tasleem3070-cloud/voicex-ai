@@ -36,7 +36,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Audio 10 MB se chhota hona chahiye.' }, { status: 400 });
     }
 
-    const { count } = await sb.from('voices').select('id', { count: 'exact', head: true });
+    const { count, error: countError } = await sb
+  .from('voices')
+  .select('id', { count: 'exact', head: true })
+  .eq('user_id', user.id);
+
+if (countError) {
+  return NextResponse.json({ error: 'Voice limit check failed.' }, { status: 500 });
+}
+
+if ((count ?? 0) >= MAX_VOICES) {
+  return NextResponse.json({ error: `Max ${MAX_VOICES} voices allowed.` }, { status: 429 });
+}
     if ((count ?? 0) >= MAX_VOICES) {
       return NextResponse.json({ error: `Max ${MAX_VOICES} voices allowed.` }, { status: 429 });
     }
