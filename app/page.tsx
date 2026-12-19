@@ -2,6 +2,23 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
+const PRESETS = [
+  { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian (male, deep)' },
+  { id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel (male, calm)' },
+  { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George (male, warm)' },
+  { id: 'CwhRBWXzGAHq8TQ4Fs17', name: 'Roger (male, casual)' },
+  { id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie (male, energetic)' },
+  { id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam (male, young)' },
+  { id: 'N2lVS1w4EtoT3dr4eOWO', name: 'Callum (male, intense)' },
+  { id: 'iP95p4xoKVk53GoZ742B', name: 'Chris (male, friendly)' },
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah (female, soft)' },
+  { id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica (female, expressive)' },
+  { id: 'FGY2WhTYpPnrIDTdsKH5', name: 'Laura (female, upbeat)' },
+  { id: 'XB0fDUnXU5powFXDhCwa', name: 'Charlotte (female, calm)' },
+  { id: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice (female, clear)' },
+  { id: 'pFZP5JQG7iQjIQuC4Bku', name: 'Lily (female, warm)' },
+];
+
 export default function Home() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -10,9 +27,8 @@ export default function Home() {
   const [name, setName] = useState('My Voice');
   const [file, setFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
-  const [voiceId, setVoiceId] = useState('');
+  const [voiceId, setVoiceId] = useState(PRESETS[0].id);
   const [text, setText] = useState('Hello friends! Aaj hum apni success ki taraf ek naya step lenge.');
-  const [lang, setLang] = useState('auto');
   const [audio, setAudio] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -76,18 +92,18 @@ export default function Home() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Clone failed');
       setVoiceId(j.voice_id);
-      setMsg(`Voice created: ${j.voice_id}. Save this ID.`);
+      setMsg('Voice clone ban gaya! Neeche dropdown me "My cloned voice" chuna hua hai.');
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
 
   async function generate() {
-    if (!voiceId || !text.trim()) { setMsg('Voice ID aur text enter karein.'); return; }
+    if (!voiceId || !text.trim()) { setMsg('Awaaz aur text enter karein.'); return; }
     setBusy(true); setMsg('Generating audio...');
     try {
       const r = await fetch('/api/speech', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken()}` },
-        body: JSON.stringify({ voiceId, text, language: lang }),
+        body: JSON.stringify({ voiceId, text }),
       });
       if (!r.ok) { const j = await r.json(); throw new Error(j.error || 'Generation failed'); }
       const blob = await r.blob();
@@ -96,13 +112,15 @@ export default function Home() {
     } catch (e: any) { setMsg(e.message); } finally { setBusy(false); }
   }
 
+  const isPreset = PRESETS.some(p => p.id === voiceId);
+
   return (
     <main>
       <header><div className="brand">🎙️ VoiceX <b>AI</b></div><span>Multilingual voice studio</span></header>
       <section className="hero">
         <p className="tag">CREATE • SPEAK • SHARE</p>
         <h1>Your voice.<br /><em>Your words.</em></h1>
-        <p>Apni authorized voice clone karein, text likhein aur natural AI audio generate karein.</p>
+        <p>Text likhein aur natural AI audio generate karein.</p>
       </section>
 
       {!user ? (
@@ -126,37 +144,12 @@ export default function Home() {
         <>
           <section className="card">
             <div className="row between">
-              <h2>1. Create your voice</h2>
+              <h2>1. Generate speech</h2>
               <button className="secondary small" onClick={async () => { await supabase.auth.signOut(); setUser(null); }}>Log out</button>
             </div>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="Voice name" />
-            <input type="file" accept="audio/*" onChange={e => setFile(e.target.files?.[0] || null)} />
-            <label className="check">
-              <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
-              I confirm this is my voice or I have explicit permission to clone it.
-            </label>
-            <button disabled={busy} onClick={clone}>Create voice clone</button>
-            {voiceId && <p className="success">Your Voice ID: <code>{voiceId}</code></p>}
-          </section>
-
-          <section className="card">
-            <h2>2. Generate speech</h2>
-            <input value={voiceId} onChange={e => setVoiceId(e.target.value)} placeholder="Paste your Voice ID" />
-            <select value={lang} onChange={e => setLang(e.target.value)}>
-              <option value="auto">Auto / Multilingual</option>
-              <option value="en">English</option>
-              <option value="hi">Hindi</option>
-              <option value="ur">Urdu</option>
-              <option value="es">Spanish</option>
-              <option value="fr">French</option>
-              <option value="de">German</option>
-              <option value="ar">Arabic</option>
-              <option value="zh">Chinese</option>
-              <option value="ja">Japanese</option>
-              <option value="ko">Korean</option>
-              <option value="ru">Russian</option>
-              <option value="it">Italian</option>
-              <option value="pt">Portuguese</option>
+            <select value={voiceId} onChange={e => setVoiceId(e.target.value)}>
+              {PRESETS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {!isPreset && <option value={voiceId}>My cloned voice</option>}
             </select>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={5} placeholder="Apna text yahan likhein... Hinglish aur mixed language bhi try karein." />
             <button disabled={busy} onClick={generate}>Generate MP3</button>
@@ -166,6 +159,18 @@ export default function Home() {
                 <a download="voicex-audio.mp3" href={audio}>Download MP3 ↓</a>
               </div>
             )}
+          </section>
+
+          <section className="card">
+            <h2>2. Clone your voice (paid plan chahiye)</h2>
+            <small>Voice cloning ke liye ElevenLabs ka paid plan zaroori hai. Free plan par ye error dega.</small>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Voice name" />
+            <input type="file" accept="audio/*" onChange={e => setFile(e.target.files?.[0] || null)} />
+            <label className="check">
+              <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
+              I confirm this is my voice or I have explicit permission to clone it.
+            </label>
+            <button disabled={busy} onClick={clone}>Create voice clone</button>
           </section>
         </>
       )}
@@ -186,4 +191,4 @@ export default function Home() {
       </footer>
     </main>
   );
-        }
+}
